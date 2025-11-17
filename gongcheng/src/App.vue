@@ -1,35 +1,37 @@
 <template>
   <div id="app">
-    <Navbar />
-    <main>
-      <router-view />
+    <!-- 页面头部 -->
+    <header class="header">
+      <div class="container">
+        <h1>📚 图书信息查询平台</h1>
+        <p>探索丰富的图书世界，发现经典与新知</p>
+      </div>
+    </header>
+
+    <!-- 导航栏 -->
+    <nav class="nav">
+      <div class="container">
+        <ul>
+          <li><router-link to="/">首页</router-link></li>
+          <li><router-link to="/books">图书列表</router-link></li>
+          <li><router-link to="/authors">作者信息</router-link></li>
+        </ul>
+      </div>
+    </nav>
+
+    <!-- 主要内容区域 -->
+    <main class="container">
+      <router-view></router-view>
     </main>
-    <Footer />
   </div>
 </template>
 
 <script>
-import Navbar from './components/Navbar.vue'
-import Footer from './components/Footer.vue'
-
 export default {
-  name: 'App',
-  components: {
-    Navbar,
-    Footer
-  }
+  name: 'App'
 }
 </script>
 
 <style scoped>
-#app {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-main {
-  flex: 1;
-  padding-top: 80px; /* 为导航栏留出空间 */
-}
+/* 样式已包含在全局 style.css 中 */
 </style>

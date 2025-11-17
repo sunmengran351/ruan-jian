@@ -1,310 +1,185 @@
 <template>
   <div class="home">
-    <!-- Hero Section -->
-    <section class="hero">
-      <div class="container">
-        <div class="hero-content">
-          <h1 class="hero-title">个人作品集展示</h1>
-          <p class="hero-description">
-            展示我的前端开发、后端开发以及全栈项目作品。使用现代技术栈构建，包含完整的项目案例和代码展示。
-          </p>
-          <div class="hero-actions">
-            <router-link to="/projects" class="btn btn-primary">查看作品</router-link>
-            <router-link to="/about" class="btn btn-secondary">了解更多</router-link>
-          </div>
-        </div>
-        <div class="hero-image">
-          <div class="tech-icons">
-            <div class="tech-icon" v-for="tech in featuredTechs" :key="tech.name">
-              <span class="icon">{{ tech.icon }}</span>
-              <span class="name">{{ tech.name }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+    <!-- 欢迎区域 -->
+    <div class="welcome-section card">
+      <h2>欢迎来到图书信息查询平台</h2>
+      <p>在这里，您可以浏览丰富的图书资源，了解作者信息，发现感兴趣的书籍。</p>
+    </div>
 
-    <!-- Featured Projects -->
-    <section class="featured-projects">
-      <div class="container">
-        <h2 class="section-title">精选项目</h2>
-        <div class="projects-grid">
-          <div v-for="project in featuredProjects" :key="project.id" class="project-card">
-            <div class="project-image">
-              <img :src="project.image_url" :alt="project.title" />
-            </div>
-            <div class="project-content">
-              <h3 class="project-title">{{ project.title }}</h3>
-              <p class="project-description">{{ project.description }}</p>
-              <div class="project-tech">
-                <span class="tech-tag">{{ project.tech_stacks.name }}</span>
-              </div>
-              <div class="project-links">
-                <a :href="project.project_url" target="_blank" class="btn btn-primary">查看演示</a>
-                <a :href="project.github_url" target="_blank" class="btn btn-secondary">GitHub</a>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="section-actions">
-          <router-link to="/projects" class="btn btn-primary">查看所有项目</router-link>
-        </div>
+    <!-- 功能特色 -->
+    <div class="features grid grid-3">
+      <div class="feature-card card">
+        <h3>📖 图书检索</h3>
+        <p>快速查找您感兴趣的图书，支持按书名、作者、分类等多种方式搜索。</p>
       </div>
-    </section>
+      <div class="feature-card card">
+        <h3>👤 作者信息</h3>
+        <p>了解作者的详细信息和作品列表，发现更多优秀作品。</p>
+      </div>
+      <div class="feature-card card">
+        <h3>📊 分类浏览</h3>
+        <p>按文学、科技、历史等分类浏览图书，找到您感兴趣的主题。</p>
+      </div>
+    </div>
 
-    <!-- Stats Section -->
-    <section class="stats">
-      <div class="container">
-        <div class="stats-grid">
-          <div class="stat-item">
-            <div class="stat-number">{{ projectsCount }}</div>
-            <div class="stat-label">项目总数</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-number">{{ categoriesCount }}</div>
-            <div class="stat-label">分类数量</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-number">{{ techStacksCount }}</div>
-            <div class="stat-label">技术栈</div>
-          </div>
+    <!-- 热门图书展示 -->
+    <div class="popular-books card">
+      <h3>热门图书推荐</h3>
+      <div class="books-grid grid grid-2" v-if="books.length > 0">
+        <div v-for="book in books" :key="book.id" class="book-card">
+          <h4 class="book-title">{{ book.title }}</h4>
+          <p class="book-author">作者：{{ book.authors?.name || '未知' }}</p>
+          <p class="book-info">分类：{{ book.categories?.name || '未分类' }}</p>
+          <p class="book-info">评分：{{ book.rating }} ⭐</p>
+          <p class="book-description">{{ book.description }}</p>
         </div>
       </div>
-    </section>
+      <div v-else class="loading">
+        <p>正在加载热门图书...</p>
+      </div>
+    </div>
+
+    <!-- 统计信息 -->
+    <div class="stats grid grid-3">
+      <div class="stat-card card">
+        <h3>{{ stats.booksCount || 0 }}</h3>
+        <p>总图书数量</p>
+      </div>
+      <div class="stat-card card">
+        <h3>{{ stats.authorsCount || 0 }}</h3>
+        <p>作者数量</p>
+      </div>
+      <div class="stat-card card">
+        <h3>{{ stats.categoriesCount || 0 }}</h3>
+        <p>分类数量</p>
+      </div>
+    </div>
   </div>
 </template>
 
 <script>
-import { supabaseAPI } from '../config/supabase.js'
+import { ref, onMounted } from 'vue'
+import supabase from '../config/supabase'
 
 export default {
   name: 'Home',
-  data() {
-    return {
-      featuredProjects: [],
-      projectsCount: 0,
-      categoriesCount: 0,
-      techStacksCount: 0,
-      featuredTechs: [
-        { name: 'Vue.js', icon: '⚡' },
-        { name: 'React', icon: '⚛️' },
-        { name: 'Node.js', icon: '🟢' },
-        { name: 'Python', icon: '🐍' }
-      ]
-    }
-  },
-  async mounted() {
-    await this.loadData()
-  },
-  methods: {
-    async loadData() {
+  setup() {
+    const books = ref([])
+    const stats = ref({})
+    const loading = ref(true)
+
+    const fetchPopularBooks = async () => {
       try {
-        // 获取特色项目（前3个）
-        const projects = await supabaseAPI.getProjects()
-        this.featuredProjects = projects.slice(0, 3)
-        this.projectsCount = projects.length
+        const { data, error } = await supabase
+          .from('books')
+          .select(`
+            *,
+            authors(name),
+            categories(name)
+          `)
+          .order('rating', { ascending: false })
+          .limit(4)
+
+        if (error) throw error
+        books.value = data || []
+      } catch (error) {
+        console.error('获取热门图书失败:', error)
+      }
+    }
+
+    const fetchStats = async () => {
+      try {
+        // 获取图书数量
+        const { count: booksCount } = await supabase
+          .from('books')
+          .select('*', { count: 'exact', head: true })
+
+        // 获取作者数量
+        const { count: authorsCount } = await supabase
+          .from('authors')
+          .select('*', { count: 'exact', head: true })
 
         // 获取分类数量
-        const categories = await supabaseAPI.getCategories()
-        this.categoriesCount = categories.length
+        const { count: categoriesCount } = await supabase
+          .from('categories')
+          .select('*', { count: 'exact', head: true })
 
-        // 获取技术栈数量
-        const techStacks = await supabaseAPI.getTechStacks()
-        this.techStacksCount = techStacks.length
+        stats.value = {
+          booksCount: booksCount || 0,
+          authorsCount: authorsCount || 0,
+          categoriesCount: categoriesCount || 0
+        }
       } catch (error) {
-        console.error('数据加载失败:', error)
-        // 使用模拟数据
-        this.featuredProjects = [
-          {
-            id: 1,
-            title: '个人博客系统',
-            description: '基于Vue 3和Node.js的个人博客系统',
-            image_url: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=400',
-            project_url: '#',
-            github_url: '#',
-            tech_stacks: { name: 'Vue.js' }
-          }
-        ]
-        this.projectsCount = 3
-        this.categoriesCount = 4
-        this.techStacksCount = 7
+        console.error('获取统计数据失败:', error)
+      } finally {
+        loading.value = false
       }
+    }
+
+    onMounted(() => {
+      fetchPopularBooks()
+      fetchStats()
+    })
+
+    return {
+      books,
+      stats,
+      loading
     }
   }
 }
 </script>
 
 <style scoped>
-.hero {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  padding: 6rem 0;
-  min-height: 80vh;
-  display: flex;
-  align-items: center;
-}
-
-.hero .container {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4rem;
-  align-items: center;
-}
-
-.hero-title {
-  font-size: 3.5rem;
-  font-weight: 700;
-  margin-bottom: 1.5rem;
-  line-height: 1.2;
-}
-
-.hero-description {
-  font-size: 1.25rem;
+.welcome-section {
+  text-align: center;
   margin-bottom: 2rem;
-  opacity: 0.9;
-  line-height: 1.6;
 }
 
-.hero-actions {
-  display: flex;
-  gap: 1rem;
+.welcome-section h2 {
+  color: #333;
+  margin-bottom: 1rem;
 }
 
-.tech-icons {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
-}
-
-.tech-icon {
-  background: rgba(255, 255, 255, 0.1);
-  padding: 1rem;
-  border-radius: 12px;
+.feature-card {
   text-align: center;
-  backdrop-filter: blur(10px);
-}
-
-.tech-icon .icon {
-  font-size: 2rem;
-  display: block;
-  margin-bottom: 0.5rem;
-}
-
-.featured-projects {
-  padding: 6rem 0;
-}
-
-.section-title {
-  font-size: 2.5rem;
-  text-align: center;
-  margin-bottom: 3rem;
-  color: #1f2937;
-}
-
-.projects-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-  gap: 2rem;
-  margin-bottom: 3rem;
-}
-
-.project-card {
-  background: white;
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
   transition: transform 0.3s ease;
 }
 
-.project-card:hover {
-  transform: translateY(-8px);
+.feature-card:hover {
+  transform: translateY(-3px);
 }
 
-.project-image img {
-  width: 100%;
-  height: 200px;
-  object-fit: cover;
+.feature-card h3 {
+  color: #667eea;
+  margin-bottom: 1rem;
 }
 
-.project-content {
-  padding: 1.5rem;
+.popular-books {
+  margin: 2rem 0;
 }
 
-.project-title {
-  font-size: 1.5rem;
-  font-weight: 600;
+.books-grid {
+  margin-top: 1rem;
+}
+
+.stat-card {
+  text-align: center;
+}
+
+.stat-card h3 {
+  font-size: 2.5rem;
+  color: #667eea;
   margin-bottom: 0.5rem;
-  color: #1f2937;
 }
 
-.project-description {
-  color: #6b7280;
-  margin-bottom: 1rem;
-  line-height: 1.6;
-}
-
-.project-tech {
-  margin-bottom: 1rem;
-}
-
-.tech-tag {
-  background: #eff6ff;
-  color: #3b82f6;
-  padding: 0.25rem 0.75rem;
-  border-radius: 20px;
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.project-links {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.section-actions {
-  text-align: center;
-}
-
-.stats {
-  background: #1f2937;
-  color: white;
-  padding: 4rem 0;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
-  text-align: center;
-}
-
-.stat-number {
-  font-size: 3rem;
-  font-weight: 700;
-  color: #3b82f6;
-}
-
-.stat-label {
-  font-size: 1.25rem;
-  color: #d1d5db;
-}
-
-@media (max-width: 768px) {
-  .hero .container {
-    grid-template-columns: 1fr;
-    text-align: center;
-  }
-  
-  .hero-title {
-    font-size: 2.5rem;
-  }
-  
-  .projects-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
+.book-description {
+  color: #666;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 </style>

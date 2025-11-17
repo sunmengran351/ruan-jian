@@ -1,7 +1,7 @@
 {
-  "name": "portfolio-website",
-  "version": "1.0.0",
-  "description": "个人作品集展示网站",
+  "name": "book-info-platform",
+  "private": true,
+  "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,12 +9,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.39.7",
-    "vue": "^3.4.0",
-    "vue-router": "^4.2.5"
+    "vue": "^3.3.4",
+    "vue-router": "^4.2.5",
+    "@supabase/supabase-js": "^2.38.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^4.5.0",
-    "vite": "^5.0.0"
+    "@vitejs/plugin-vue": "^4.2.3",
+    "vite": "^4.4.5"
   }
 }
